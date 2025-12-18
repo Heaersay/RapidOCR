@@ -56,13 +56,21 @@ class OrtInferSession(InferSession):
 
         sess_opt = self._init_sess_opts(cfg.engine_cfg)
 
-        provider_cfg = ProviderConfig(engine_cfg=cfg.engine_cfg)
-        self.session = InferenceSession(
-            str(model_path),
-            sess_options=sess_opt,
-            providers=provider_cfg.get_ep_list(),
-        )
-        provider_cfg.verify_providers(self.session.get_providers())
+        providers = cfg.engine_cfg.get("providers")
+        if providers:
+            logger.info("Using ORT providers=%s", providers)
+            self.session = InferenceSession(
+                str(model_path), sess_options=sess_opt, providers=providers
+            )
+        else:
+            provider_cfg = ProviderConfig(engine_cfg=cfg.engine_cfg)
+            self.session = InferenceSession(
+                str(model_path),
+                sess_options=sess_opt,
+                providers=provider_cfg.get_ep_list(),
+            )
+            provider_cfg.verify_providers(self.session.get_providers())
+        logger.info("Using ORT providers=%s", self.session.get_providers())
 
     @staticmethod
     def _init_sess_opts(cfg: Dict[str, Any]) -> SessionOptions:
